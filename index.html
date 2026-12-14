@@ -12,6 +12,38 @@
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
+  <style>
+    #privacy-link {
+      background: none;
+      border: 0;
+      padding: 10px;
+      color: #ccc;
+      font: 13px var(--sans);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    #privacy {
+      margin: auto;
+      padding: clamp(20px, 5vw, 32px);
+      width: min(460px, calc(100% - 32px));
+      max-height: calc(100% - 40px);
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    #privacy h2 { font: 36px var(--serif); }
+    #privacy p { margin-top: 14px; }
+    #privacy a { text-decoration: underline; }
+    #privacy form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    #privacy button {
+      padding: 10px 16px;
+      background: var(--bg-2);
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
   <header class="nav" id="nav">
@@ -106,6 +138,7 @@
       <a class="contact-email" data-email></a>
       <ul class="socials" data-socials></ul>
       <p class="fine" data-fine></p>
+      <button type="button" id="privacy-link" aria-haspopup="dialog">Privacy</button>
     </section>
   </main>
 
@@ -118,6 +151,92 @@
     <button class="modal-close" data-close aria-label="Close">✕</button>
     <figure><img alt="" data-lb-img><figcaption data-lb-cap></figcaption></figure>
   </dialog>
+
+  <dialog id="privacy" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Privacy</h2>
+    <p>Vercel Web Analytics counts visits and shows country-level traffic without using cookies.</p>
+    <p>If you opt in, Google Analytics uses cookies to measure visits and sends page and device information to Google. Google uses your IP address to estimate your city.</p>
+    <p>This browser remembers your choice. You can change it here anytime. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses data</a></p>
+    <p id="analytics-status" role="status">Google Analytics is off.</p>
+    <form method="dialog">
+      <button>Close</button>
+      <button type="button" id="analytics-choice">Allow Google Analytics</button>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      const measurementId = 'G-8YY3RJ5JWW';
+      const preference = 'portfolio.googleAnalytics';
+      const dialog = document.getElementById('privacy');
+      const choice = document.getElementById('analytics-choice');
+      const status = document.getElementById('analytics-status');
+      let enabled = false;
+
+      function loadAnalytics() {
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('consent', 'default', {
+          analytics_storage: 'granted',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied'
+        });
+        window.gtag('js', new Date());
+        const tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + measurementId;
+        document.head.appendChild(tag);
+      }
+
+      function clearAnalyticsCookies() {
+        for (const name of ['_ga', '_ga_' + measurementId.slice(2)]) {
+          const expired = name + '=; Max-Age=0; Path=/; Secure';
+          document.cookie = expired;
+          document.cookie = expired + '; Domain=diivijtodi.com';
+        }
+      }
+
+      function applyChoice(allowed) {
+        if (allowed === enabled) return;
+        enabled = allowed;
+        window['ga-disable-' + measurementId] = !allowed;
+        if (window.gtag) {
+          window.gtag('consent', 'update', { analytics_storage: allowed ? 'granted' : 'denied' });
+        } else if (allowed) {
+          loadAnalytics();
+        }
+        if (!allowed) clearAnalyticsCookies();
+        status.textContent = allowed ? 'Google Analytics is on.' : 'Google Analytics is off.';
+        choice.textContent = allowed ? 'Turn off Google Analytics' : 'Allow Google Analytics';
+      }
+
+      function readChoice() {
+        try {
+          applyChoice(localStorage.getItem(preference) === 'allowed');
+        } catch {
+          applyChoice(false);
+        }
+      }
+
+      document.getElementById('privacy-link').addEventListener('click', () => dialog.showModal());
+      choice.addEventListener('click', () => {
+        const allowed = !enabled;
+        try {
+          if (allowed) localStorage.setItem(preference, 'allowed');
+          else localStorage.removeItem(preference);
+        } catch {
+          applyChoice(false);
+          status.textContent = 'Google Analytics is off for this page. Your browser blocked saving this choice.';
+          return;
+        }
+        applyChoice(allowed);
+      });
+      window.addEventListener('storage', readChoice);
+      window.addEventListener('pageshow', readChoice);
+      readChoice();
+    })();
+  </script>
 
   <script src="content.js"></script>
   <script src="script.js"></script>
